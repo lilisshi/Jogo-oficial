@@ -164,6 +164,85 @@ function Coupons({ sound, achieve }: { sound: boolean; achieve: (s: string) => v
   );
 }
 
+const fightRounds = [
+  { enemy: "Livia está de cara fechada e responde só 'tá'.", options: [
+    { t: "Responder 'tá' também", d: 15, r: "Não foi nada efetivo... o climão aumentou!" },
+    { t: "Perguntar o que aconteceu", d: -30, r: "É super efetivo! Ela começou a falar." },
+    { t: "Mandar um meme", d: 5, r: "Ela riu por dentro, mas segue brava." },
+  ] },
+  { enemy: "Livia: 'Você nem percebeu, né?'", options: [
+    { t: "Dizer 'você tá exagerando'", d: 25, r: "ERRO CRÍTICO! O climão foi às alturas!" },
+    { t: "Ouvir com atenção, sem interromper", d: -30, r: "É super efetivo! Ela se sentiu ouvida." },
+    { t: "Ficar em silêncio olhando pro celular", d: 20, r: "Péssima ideia... o climão cresceu." },
+  ] },
+  { enemy: "Wendel também conta como se sentiu.", options: [
+    { t: "Os dois pedem desculpa", d: -30, r: "COMBO! Corações sincronizando de novo..." },
+    { t: "Deixar pra lá sem conversar", d: 10, r: "A tempestade ainda não passou." },
+    { t: "Ver quem tem razão", d: 15, r: "Ninguém ganha esse jogo assim..." },
+  ] },
+  { enemy: "O climão está quase indo embora...", options: [
+    { t: "Abraço apertado 🤗", d: -40, r: "GOLPE FINAL! O climão foi derrotado!" },
+    { t: "Beijo de paz 💋", d: -40, r: "GOLPE FINAL! O climão foi derrotado!" },
+  ] },
+];
+
+function FightPhase({ sound, achieve }: { sound: boolean; achieve: (s: string) => void }) {
+  const [step, setStep] = useState(0);
+  const [mood, setMood] = useState(100);
+  const [log, setLog] = useState("⚡ Um CLIMÃO selvagem apareceu!");
+  const resolved = mood <= 0;
+  const round = fightRounds[Math.min(step, fightRounds.length - 1)]!;
+  const pick = (o: { d: number; r: string }) => {
+    blip(sound, o.d < 0 ? 880 : 220);
+    const m = Math.max(0, Math.min(100, mood + o.d));
+    setMood(m); setLog(o.r);
+    if (o.d < 0) setStep((s) => Math.min(s + 1, fightRounds.length - 1));
+    if (m === 0) achieve("🌈 Superamos juntos!");
+  };
+  const reset = () => { setStep(0); setMood(100); setLog("⚡ Um CLIMÃO selvagem apareceu!"); };
+  return (
+    <section className="px-4 py-20 flex flex-col items-center">
+      <p className="font-pixel text-[10px] text-primary mb-2 text-center leading-relaxed">FASE 7: A PRIMEIRA BRIGUINHA</p>
+      <p className="font-body text-2xl text-muted-foreground mb-6 text-center">Todo casal enfrenta uma tempestade. O segredo é jogar no mesmo time.</p>
+      <div className={`max-w-xl w-full pixel-frame p-4 transition-colors duration-700 ${resolved ? "sky-day" : "bg-muted"}`}>
+        <div className="relative h-28 overflow-hidden">
+          {resolved ? (
+            <div className="absolute inset-0 flex items-center justify-center text-5xl animate-in zoom-in">🌈</div>
+          ) : (
+            <div className="absolute inset-x-0 top-0 flex justify-center gap-4 text-4xl">
+              <span className={mood > 60 ? "walk" : ""}>⛈️</span><span>{mood > 30 ? "🌧️" : "🌥️"}</span><span className={mood > 60 ? "walk" : ""}>⛈️</span>
+            </div>
+          )}
+          <div className="absolute bottom-0 inset-x-0 flex items-end justify-center text-4xl transition-all duration-700" style={{ gap: resolved ? 0 : `${Math.max(8, mood)}px` }}>
+            <span>{resolved ? "😊" : mood > 50 ? "😤" : "🥺"}</span>
+            {resolved && <span className="text-2xl animate-bounce">💗</span>}
+            <span>{resolved ? "😊" : mood > 50 ? "😒" : "🥺"}</span>
+          </div>
+        </div>
+        <div className="mt-4">
+          <div className="flex justify-between font-pixel text-[8px] mb-1"><span>CLIMÃO</span><span>{mood}%</span></div>
+          <div className="pixel-bar h-4"><div className="h-full bg-destructive transition-all duration-500" style={{ width: `${mood}%` }} /></div>
+        </div>
+      </div>
+      <div className="dialog-box max-w-xl w-full p-4 mt-4">
+        <p className="font-pixel text-[9px] text-secondary leading-relaxed">{resolved ? "RECONCILIAÇÃO DESBLOQUEADA!" : round.enemy}</p>
+        <p key={log} className="font-body text-2xl leading-snug mt-2 animate-in fade-in">
+          {resolved ? "Briga vencida juntos. No final, o amor sempre ganha — e a gente saiu ainda mais forte. 💗" : log}
+        </p>
+      </div>
+      {!resolved ? (
+        <div className="max-w-xl w-full grid gap-2 mt-4">
+          {round.options.map((o) => (
+            <button key={o.t} className="pixel-option p-3 min-h-[44px] font-body text-xl text-left" onClick={() => pick(o)}>▶ {o.t}</button>
+          ))}
+        </div>
+      ) : (
+        <button onClick={() => { blip(sound); reset(); }} className="pixel-btn mt-4 inline-flex min-h-[40px] items-center px-4 py-2 font-pixel text-[9px]">↺ JOGAR DE NOVO</button>
+      )}
+    </section>
+  );
+}
+
 type Ticket = { protocol: string; kind: "carinho" | "reclamacao"; text: string; date: string };
 
 function SupportCenter({ sound, achieve }: { sound: boolean; achieve: (s: string) => void }) {
@@ -499,6 +578,7 @@ function Index() {
       <Act n={3} title="O nosso futuro" />
       <RoadTrip sound={sound} achieve={achieve} />
       <Level m={memories[5]!} onSeen={onSeen} sound={sound} />
+      <FightPhase sound={sound} achieve={achieve} />
       <section className="px-4 py-12 flex justify-center"><Coupons sound={sound} achieve={achieve} /></section>
       <section className="px-4 py-12 flex justify-center"><SupportCenter sound={sound} achieve={achieve} /></section>
       <section className="px-4 py-12 flex justify-center">
